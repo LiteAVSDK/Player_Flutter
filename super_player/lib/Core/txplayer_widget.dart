@@ -54,19 +54,96 @@ class TXPlayerVideoState extends State<TXPlayerVideo> {
   // for force rebuild
   Key _platformViewKey = UniqueKey();
 
+  /// OHOS only.
+  int? _ohosTextureId;
+  _TXRenderViewState? _renderState;
+
+  @override
+  void initState() {
+    super.initState();
+    if (kTXIsOhosPlatform) {
+      _createOhosRenderView();
+    }
+  }
+
   @override
   void didUpdateWidget(covariant TXPlayerVideo oldWidget) {
     super.didUpdateWidget(oldWidget);
-   if (oldWidget.renderViewType != widget.renderViewType) {
+    if (oldWidget.renderViewType != widget.renderViewType) {
       setState(() {
         _platformViewKey = UniqueKey();
       });
     }
   }
 
+  /// OHOS: create the render view (registerTexture), then render Texture with the textureId and notify the listener.
+  /// Uses the library-private `_playerPluginApi` instead of the public `SuperPlayerPlugin` facade to avoid exposing it externally.
+  Future<void> _createOhosRenderView() async {
+    try {
+      final IntMsg msg = await _playerPluginApi.createOhosRenderView();
+      final int textureId = msg.value ?? -1;
+      if (!mounted || textureId < 0) {
+        return;
+      }
+      final _TXRenderViewState renderState = _TXRenderViewStateRegistry.acquire(textureId);
+      renderState.addListener(_onRenderStateChanged);
+      setState(() {
+        _ohosTextureId = textureId;
+        _viewId = textureId;
+        _renderState = renderState;
+        if (!_viewIdCompleter.isCompleted) {
+          _viewIdCompleter.complete(textureId);
+        }
+      });
+      widget.onRenderViewCreatedListener?.call(textureId);
+    } catch (e) {
+      LogUtils.e(TAG, "createOhosRenderView failed: $e");
+    }
+  }
+
+  void _onRenderStateChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (defaultTargetPlatform == TargetPlatform.android) {
+    if (kTXIsOhosPlatform) {
+      // OHOS: render video frames written by the SDK into the Flutter NativeImage via Texture(textureId).
+      // The textureId is obtained in initState via createOhosRenderView; a black placeholder is shown before it is ready.
+      if (_ohosTextureId == null) {
+        return const ColoredBox(color: Color(0xFF000000));
+      }
+      final _TXRenderViewState? renderState = _renderState;
+      final double videoWidth = renderState?.videoWidth ?? 0;
+      final double videoHeight = renderState?.videoHeight ?? 0;
+      final Widget texture = Texture(textureId: _ohosTextureId!);
+      return LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          // 先把画布撑满父约束再应用 fit：若父级给的是松约束（如包在 Center 里），
+          // 裸 FittedBox 会按视频自身宽高比收缩，contain/cover 看起来完全一样（renderMode 切换无效）。
+          final double boxWidth = constraints.hasBoundedWidth ? constraints.maxWidth : videoWidth;
+          final double boxHeight = constraints.hasBoundedHeight ? constraints.maxHeight : videoHeight;
+          if (videoWidth <= 0 || videoHeight <= 0 || boxWidth <= 0 || boxHeight <= 0) {
+            return ColoredBox(color: const Color(0xFF000000), child: texture);
+          }
+          final bool fill = renderState?.renderMode == FTXPlayerRenderMode.FULL_FILL_CONTAINER;
+          return SizedBox(
+            width: boxWidth,
+            height: boxHeight,
+            child: ColoredBox(
+              color: const Color(0xFF000000),
+              child: FittedBox(
+                fit: fill ? BoxFit.cover : BoxFit.contain,
+                clipBehavior: Clip.hardEdge,
+                child: SizedBox(width: videoWidth, height: videoHeight, child: texture),
+              ),
+            ),
+          );
+        },
+      );
+    } else if (defaultTargetPlatform == TargetPlatform.android) {
       final Map<String, dynamic> creationParams = <String, dynamic>{
         _kFTXAndroidRenderTypeKey: widget.renderViewType.index,
         _kFTXAndroidSurfacePassThroughKey: widget.androidSurfacePassThrough,
@@ -157,6 +234,15 @@ class TXPlayerVideoState extends State<TXPlayerVideo> {
 
   @override
   void dispose() {
+    if (kTXIsOhosPlatform && _ohosTextureId != null) {
+      final _TXRenderViewState? renderState = _renderState;
+      if (renderState != null) {
+        renderState.removeListener(_onRenderStateChanged);
+        _TXRenderViewStateRegistry.release(_ohosTextureId!);
+        _renderState = null;
+      }
+      _playerPluginApi.destroyOhosRenderView(IntMsg()..value = _ohosTextureId);
+    }
     super.dispose();
   }
 }

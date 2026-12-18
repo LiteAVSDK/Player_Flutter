@@ -198,6 +198,19 @@ public class SuperPlayerPlugin implements FlutterPlugin, ActivityAware,
         return playerMsg;
     }
 
+    @NonNull
+    @Override
+    public IntMsg createOhosRenderView() {
+        IntMsg msg = new IntMsg();
+        msg.setValue(-1L);
+        return msg;
+    }
+
+    @Override
+    public void destroyOhosRenderView(@NonNull IntMsg textureId) {
+        // No-op on Android.
+    }
+
     @Override
     public void setConsoleEnabled(@NonNull BoolMsg enabled) {
         if (enabled.getValue() != null) {

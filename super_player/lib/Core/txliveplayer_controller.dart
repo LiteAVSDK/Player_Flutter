@@ -31,6 +31,9 @@ class TXLivePlayerController extends ChangeNotifier implements ValueListenable<T
   double? videoRight = 0;
   double? videoBottom = 0;
 
+  FTXPlayerRenderMode _renderMode = FTXPlayerRenderMode.ADJUST_RESOLUTION;
+  int? _boundViewId;
+
   final StreamController<TXPlayerState?> _stateStreamController = StreamController.broadcast();
 
   final StreamController<Map<dynamic, dynamic>> _eventStreamController = StreamController.broadcast();
@@ -412,6 +415,8 @@ class TXLivePlayerController extends ChangeNotifier implements ValueListenable<T
   Future<void> setPlayerView(int renderViewId) async {
     if (_isNeedDisposed) return;
     await _initPlayer.future;
+    _boundViewId = renderViewId;
+    _pushRenderState();
     await _livePlayerApi.setPlayerView(renderViewId);
   }
 
@@ -419,7 +424,20 @@ class TXLivePlayerController extends ChangeNotifier implements ValueListenable<T
   Future<void> setRenderMode(FTXPlayerRenderMode renderMode) async {
     if (_isNeedDisposed) return;
     await _initPlayer.future;
+    _renderMode = renderMode;
+    _pushRenderState();
     await _livePlayerApi.setRenderMode(renderMode.index);
+  }
+
+  void _pushRenderState() {
+    if (!kTXIsOhosPlatform) return;
+    final int? viewId = _boundViewId;
+    if (viewId == null) return;
+    _TXRenderViewStateRegistry.update(viewId,
+      renderMode: _renderMode,
+      width: resizeVideoWidth,
+      height: resizeVideoHeight,
+    );
   }
 
   Future<void> startLocalRecording(FTXLiveLocalRecordingParams params) async {
@@ -496,7 +514,7 @@ class TXLivePlayerController extends ChangeNotifier implements ValueListenable<T
         _changeState(TXPlayerState.buffering);
         break;
       case TXVodPlayEvent.PLAY_EVT_CHANGE_RESOLUTION: //下行视频分辨率改变
-        if (defaultTargetPlatform == TargetPlatform.android) {
+        if (defaultTargetPlatform == TargetPlatform.android || kTXIsOhosPlatform) {
           int? videoWidth = event[TXVodPlayEvent.EVT_VIDEO_WIDTH];
           int? videoHeight = event[TXVodPlayEvent.EVT_VIDEO_HEIGHT];
           videoWidth ??= event[TXVodPlayEvent.EVT_PARAM1];
@@ -508,6 +526,7 @@ class TXLivePlayerController extends ChangeNotifier implements ValueListenable<T
             videoTop = event["videoTop"] ?? 0;
             videoRight = event["videoRight"] ?? 0;
             videoBottom = event["videoBottom"] ?? 0;
+            _pushRenderState();
           }
         }
         break;

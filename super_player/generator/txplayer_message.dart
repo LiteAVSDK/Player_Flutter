@@ -144,7 +144,7 @@ class FTXVodPlayConfigPlayerMsg {
   /// 媒资类型，默认auto类型, 取值参考 see[TXVodPlayEvent]
   int? mediaType;
 
-  /// MP4 encryption playback:  Supported since version 12.2.
+  /// MP4 encryption level. Android only (not supported on iOS/OHOS). Supported since 12.2.
   int? encryptedMp4Level;
 
   String? preferAudioTrack;
@@ -243,7 +243,7 @@ class TXVodDownloadMediaMsg {
   int? speed;
   /// 资源是否已损坏, 如：资源被删除了
   bool? isResourceBroken;
-  /// mp4加密等级
+  /// MP4 encryption level. Android only (not supported on iOS/OHOS).
   int? encryptedMp4Level;
 }
 
@@ -284,6 +284,7 @@ class PreLoadMsg {
   String? playUrl;
   double? preloadSizeMB;
   int? preferredResolution;
+  /// MP4 encryption level. Android only (not supported on iOS/OHOS).
   int? encryptedMp4Level;
 }
 
@@ -296,6 +297,7 @@ class PreLoadInfoMsg {
   int? preferredResolution;
   int? tmpPreloadTaskId;
   Map<String?, String?>? httpHeader;
+  /// MP4 encryption level. Android only (not supported on iOS/OHOS).
   int? encryptedMp4Level;
 }
 
@@ -344,6 +346,14 @@ abstract class TXFlutterSuperPlayerPluginAPI {
 
   /// 创建直播播放器
   PlayerMsg createLivePlayer(bool onlyAudio);
+
+  /// OHOS-only: create the video render view (registerTexture) and return its textureId.
+  /// Android/iOS return -1 (they use the PlatformView rendering path and don't need this).
+  IntMsg createOhosRenderView();
+
+  /// OHOS-only: destroy the video render view (unregisterTexture).
+  /// No-op on Android/iOS.
+  void destroyOhosRenderView(IntMsg textureId);
 
   /// 开关log输出
   void setConsoleEnabled(BoolMsg enabled);

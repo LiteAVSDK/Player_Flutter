@@ -910,11 +910,13 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
 @implementation PreLoadMsg
 + (instancetype)makeWithPlayUrl:(nullable NSString *)playUrl
     preloadSizeMB:(nullable NSNumber *)preloadSizeMB
-    preferredResolution:(nullable NSNumber *)preferredResolution {
+    preferredResolution:(nullable NSNumber *)preferredResolution
+    encryptedMp4Level:(nullable NSNumber *)encryptedMp4Level {
   PreLoadMsg* pigeonResult = [[PreLoadMsg alloc] init];
   pigeonResult.playUrl = playUrl;
   pigeonResult.preloadSizeMB = preloadSizeMB;
   pigeonResult.preferredResolution = preferredResolution;
+  pigeonResult.encryptedMp4Level = encryptedMp4Level;
   return pigeonResult;
 }
 + (PreLoadMsg *)fromList:(NSArray<id> *)list {
@@ -922,6 +924,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.playUrl = GetNullableObjectAtIndex(list, 0);
   pigeonResult.preloadSizeMB = GetNullableObjectAtIndex(list, 1);
   pigeonResult.preferredResolution = GetNullableObjectAtIndex(list, 2);
+  pigeonResult.encryptedMp4Level = GetNullableObjectAtIndex(list, 3);
   return pigeonResult;
 }
 + (nullable PreLoadMsg *)nullableFromList:(NSArray<id> *)list {
@@ -932,6 +935,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
     self.playUrl ?: [NSNull null],
     self.preloadSizeMB ?: [NSNull null],
     self.preferredResolution ?: [NSNull null],
+    self.encryptedMp4Level ?: [NSNull null],
   ];
 }
 @end
@@ -944,7 +948,8 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
     preloadSizeMB:(nullable NSNumber *)preloadSizeMB
     preferredResolution:(nullable NSNumber *)preferredResolution
     tmpPreloadTaskId:(nullable NSNumber *)tmpPreloadTaskId
-    httpHeader:(nullable NSDictionary<NSString *, NSString *> *)httpHeader {
+    httpHeader:(nullable NSDictionary<NSString *, NSString *> *)httpHeader
+    encryptedMp4Level:(nullable NSNumber *)encryptedMp4Level {
   PreLoadInfoMsg* pigeonResult = [[PreLoadInfoMsg alloc] init];
   pigeonResult.appId = appId;
   pigeonResult.fileId = fileId;
@@ -954,6 +959,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.preferredResolution = preferredResolution;
   pigeonResult.tmpPreloadTaskId = tmpPreloadTaskId;
   pigeonResult.httpHeader = httpHeader;
+  pigeonResult.encryptedMp4Level = encryptedMp4Level;
   return pigeonResult;
 }
 + (PreLoadInfoMsg *)fromList:(NSArray<id> *)list {
@@ -966,6 +972,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.preferredResolution = GetNullableObjectAtIndex(list, 5);
   pigeonResult.tmpPreloadTaskId = GetNullableObjectAtIndex(list, 6);
   pigeonResult.httpHeader = GetNullableObjectAtIndex(list, 7);
+  pigeonResult.encryptedMp4Level = GetNullableObjectAtIndex(list, 8);
   return pigeonResult;
 }
 + (nullable PreLoadInfoMsg *)nullableFromList:(NSArray<id> *)list {
@@ -981,6 +988,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
     self.preferredResolution ?: [NSNull null],
     self.tmpPreloadTaskId ?: [NSNull null],
     self.httpHeader ?: [NSNull null],
+    self.encryptedMp4Level ?: [NSNull null],
   ];
 }
 @end
@@ -1375,6 +1383,46 @@ void SetUpTXFlutterSuperPlayerPluginAPIWithSuffix(id<FlutterBinaryMessenger> bin
         FlutterError *error;
         PlayerMsg *output = [api createLivePlayerOnlyAudio:arg_onlyAudio error:&error];
         callback(wrapResult(output, error));
+      }];
+    } else {
+      [channel setMessageHandler:nil];
+    }
+  }
+  /// OHOS-only: create the video render view (registerTexture) and return its textureId.
+  /// Android/iOS return -1 (they use the PlatformView rendering path and don't need this).
+  {
+    FlutterBasicMessageChannel *channel =
+      [[FlutterBasicMessageChannel alloc]
+        initWithName:[NSString stringWithFormat:@"%@%@", @"dev.flutter.pigeon.super_player.TXFlutterSuperPlayerPluginAPI.createOhosRenderView", messageChannelSuffix]
+        binaryMessenger:binaryMessenger
+        codec:nullGetFtxMessagesCodec()];
+    if (api) {
+      NSCAssert([api respondsToSelector:@selector(createOhosRenderViewWithError:)], @"TXFlutterSuperPlayerPluginAPI api (%@) doesn't respond to @selector(createOhosRenderViewWithError:)", api);
+      [channel setMessageHandler:^(id _Nullable message, FlutterReply callback) {
+        FlutterError *error;
+        IntMsg *output = [api createOhosRenderViewWithError:&error];
+        callback(wrapResult(output, error));
+      }];
+    } else {
+      [channel setMessageHandler:nil];
+    }
+  }
+  /// OHOS-only: destroy the video render view (unregisterTexture).
+  /// No-op on Android/iOS.
+  {
+    FlutterBasicMessageChannel *channel =
+      [[FlutterBasicMessageChannel alloc]
+        initWithName:[NSString stringWithFormat:@"%@%@", @"dev.flutter.pigeon.super_player.TXFlutterSuperPlayerPluginAPI.destroyOhosRenderView", messageChannelSuffix]
+        binaryMessenger:binaryMessenger
+        codec:nullGetFtxMessagesCodec()];
+    if (api) {
+      NSCAssert([api respondsToSelector:@selector(destroyOhosRenderViewTextureId:error:)], @"TXFlutterSuperPlayerPluginAPI api (%@) doesn't respond to @selector(destroyOhosRenderViewTextureId:error:)", api);
+      [channel setMessageHandler:^(id _Nullable message, FlutterReply callback) {
+        NSArray<id> *args = message;
+        IntMsg *arg_textureId = GetNullableObjectAtIndex(args, 0);
+        FlutterError *error;
+        [api destroyOhosRenderViewTextureId:arg_textureId error:&error];
+        callback(wrapResult(nil, error));
       }];
     } else {
       [channel setMessageHandler:nil];

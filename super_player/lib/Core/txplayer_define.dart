@@ -658,7 +658,7 @@ class TXPlayInfoParams {
   final String? url;
   // Custom httpHeader
   final Map<String, String>? httpHeader;
-  // mp4 encryption level
+  // MP4 encryption level. Android only (not supported on iOS/OHOS).
   final int encryptedMp4Level;
 
   const TXPlayInfoParams.useFileId({required this.appId, required this.fileId, this.psign = "", this.httpHeader, this.encryptedMp4Level = TXVodPlayEvent.MP4_ENCRYPTION_LEVEL_NONE}) : this.url = "";
@@ -771,7 +771,7 @@ class TXVodDownloadMediaInfo {
   /// fileId 存储
   TXVodDownloadDataSource? dataSource;
 
-  /// mp4加密等级
+  /// MP4 encryption level. Android only (not supported on iOS/OHOS).
   int encryptedMp4Level = TXVodPlayEvent.MP4_ENCRYPTION_LEVEL_NONE;
 
   Map<String, dynamic> toJson() {

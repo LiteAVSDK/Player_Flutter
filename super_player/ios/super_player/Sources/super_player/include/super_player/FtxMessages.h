@@ -314,10 +314,12 @@ NS_ASSUME_NONNULL_BEGIN
 @interface PreLoadMsg : NSObject
 + (instancetype)makeWithPlayUrl:(nullable NSString *)playUrl
     preloadSizeMB:(nullable NSNumber *)preloadSizeMB
-    preferredResolution:(nullable NSNumber *)preferredResolution;
+    preferredResolution:(nullable NSNumber *)preferredResolution
+    encryptedMp4Level:(nullable NSNumber *)encryptedMp4Level;
 @property(nonatomic, copy, nullable) NSString * playUrl;
 @property(nonatomic, strong, nullable) NSNumber * preloadSizeMB;
 @property(nonatomic, strong, nullable) NSNumber * preferredResolution;
+@property(nonatomic, strong, nullable) NSNumber * encryptedMp4Level;
 @end
 
 @interface PreLoadInfoMsg : NSObject
@@ -328,7 +330,8 @@ NS_ASSUME_NONNULL_BEGIN
     preloadSizeMB:(nullable NSNumber *)preloadSizeMB
     preferredResolution:(nullable NSNumber *)preferredResolution
     tmpPreloadTaskId:(nullable NSNumber *)tmpPreloadTaskId
-    httpHeader:(nullable NSDictionary<NSString *, NSString *> *)httpHeader;
+    httpHeader:(nullable NSDictionary<NSString *, NSString *> *)httpHeader
+    encryptedMp4Level:(nullable NSNumber *)encryptedMp4Level;
 @property(nonatomic, strong, nullable) NSNumber * appId;
 @property(nonatomic, copy, nullable) NSString * fileId;
 @property(nonatomic, copy, nullable) NSString * pSign;
@@ -337,6 +340,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, strong, nullable) NSNumber * preferredResolution;
 @property(nonatomic, strong, nullable) NSNumber * tmpPreloadTaskId;
 @property(nonatomic, copy, nullable) NSDictionary<NSString *, NSString *> * httpHeader;
+@property(nonatomic, strong, nullable) NSNumber * encryptedMp4Level;
 @end
 
 @interface MapMsg : NSObject
@@ -411,6 +415,14 @@ NSObject<FlutterMessageCodec> *nullGetFtxMessagesCodec(void);
 ///
 /// @return `nil` only when `error != nil`.
 - (nullable PlayerMsg *)createLivePlayerOnlyAudio:(BOOL)onlyAudio error:(FlutterError *_Nullable *_Nonnull)error;
+/// OHOS-only: create the video render view (registerTexture) and return its textureId.
+/// Android/iOS return -1 (they use the PlatformView rendering path and don't need this).
+///
+/// @return `nil` only when `error != nil`.
+- (nullable IntMsg *)createOhosRenderViewWithError:(FlutterError *_Nullable *_Nonnull)error;
+/// OHOS-only: destroy the video render view (unregisterTexture).
+/// No-op on Android/iOS.
+- (void)destroyOhosRenderViewTextureId:(IntMsg *)textureId error:(FlutterError *_Nullable *_Nonnull)error;
 /// 开关log输出
 - (void)setConsoleEnabledEnabled:(BoolMsg *)enabled error:(FlutterError *_Nullable *_Nonnull)error;
 /// 释放播放器资源

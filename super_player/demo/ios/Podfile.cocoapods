@@ -1,0 +1,64 @@
+# CocoaPods integration (optional; Swift Package Manager is the default).
+#
+# To use CocoaPods instead of Swift Package Manager:
+#   1. cp ios/Podfile.cocoapods ios/Podfile
+#   2. flutter config --no-enable-swift-package-manager && flutter pub get
+#   3. cd ios && pod install
+#   4. Open Runner.xcworkspace and build.
+require 'xcodeproj'
+
+# 部署目标跟随 Xcode 工程 Runner target 的 IPHONEOS_DEPLOYMENT_TARGET，不在这里硬编码版本。
+IOS_DEPLOYMENT_TARGET = begin
+  project_path = File.expand_path('Runner.xcodeproj', File.dirname(File.realpath(__FILE__)))
+  project = Xcodeproj::Project.open(project_path)
+  runner = project.targets.find { |t| t.name == 'Runner' }
+  versions = runner ? runner.build_configurations.map { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] }.compact : []
+  raise "IPHONEOS_DEPLOYMENT_TARGET not found in Runner target of #{project_path}" if versions.empty?
+  versions.max
+rescue StandardError => e
+  raise "Failed to read IPHONEOS_DEPLOYMENT_TARGET from Runner.xcodeproj: #{e.message}"
+end
+
+platform :ios, IOS_DEPLOYMENT_TARGET
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first"
+  end
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Generated.xcconfig, then run flutter pub get"
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      # Align every Pod target with Runner's deployment target (read from Runner.xcodeproj);
+      # older podspecs (e.g. Flutter / TXLiteAVSDK) would otherwise be lower than what the
+      # current Xcode supports.
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = IOS_DEPLOYMENT_TARGET
+    end
+  end
+end

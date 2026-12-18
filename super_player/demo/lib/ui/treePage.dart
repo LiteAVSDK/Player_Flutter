@@ -50,7 +50,8 @@ class _TreePageState extends State<TreePage> {
       TreeData([
         TreeDataChild("player_live_play"),
         TreeDataChild("player_vod_player"),
-        TreeDataChild("player_play_widget"),
+        // SuperPlayerView (superplayer_widget) is not shown on OHOS for now.
+        if (!kTXIsOhosPlatform) TreeDataChild("player_play_widget"),
         TreeDataChild("player_short_video_play")
       ], "player_video_player", false),
     ];
@@ -138,11 +139,12 @@ class _TreePageState extends State<TreePage> {
           MaterialPageRoute(
             // ignore: missing_return
             builder: (context) {
-              if (i == 0) {
+              final String name = treeData.children[i].name;
+              if (name == "player_live_play") {
                 return DemoTXLivePlayer();
-              }else if (i == 1) {
+              } else if (name == "player_vod_player") {
                 return DemoTXVodPlayer();
-              } else if (i==2){
+              } else if (name == "player_play_widget") {
                 return DemoSuperPlayer();
               } else {
                 return DemoShortVideoPlayer();

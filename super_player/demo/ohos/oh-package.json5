@@ -1,0 +1,18 @@
+{
+  "modelVersion": "6.0.0",
+  "license": "",
+  "devDependencies": {
+    "@ohos/hypium": "1.0.6"
+  },
+  "author": "",
+  "name": "super_player_example",
+  "description": "Demo for the super_player Flutter plugin (OHOS edition).",
+  "main": "",
+  "version": "1.0.0",
+  "dependencies": {},
+  "overrides": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har",
+    "super_player": "file:./har/super_player.har",
+    "@ohos/flutter_module": "file:./entry"
+  }
+}

@@ -4,6 +4,14 @@ part of SuperPlayer;
 // const reg = "{@}";
 const reg = r'\{\@\}';
 
+/// The OHOS platform name (the value of `TargetPlatform.name`).
+/// Avoid referencing the `TargetPlatform.ohos` enum directly to prevent conflicts
+/// with future Flutter additions or customer custom definitions.
+const String kTXPlatformNameOhos = 'ohos';
+
+/// Whether the current platform is OHOS (runtime check).
+bool get kTXIsOhosPlatform => defaultTargetPlatform.name == kTXPlatformNameOhos;
+
 // extension for string format
 extension StringExt on String {
   String txFormat(List<String> args) {

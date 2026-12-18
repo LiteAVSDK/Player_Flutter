@@ -92,6 +92,7 @@ class FTXVodPlayConfig {
   /// 媒资类型，默认auto类型, 取值参考 see[TXVodPlayEvent]
   int mediaType = TXVodPlayEvent.MEDIA_TYPE_AUTO;
 
+  /// MP4 encryption level. Android only (not supported on iOS/OHOS).
   int encryptedMp4Level = TXVodPlayEvent.MP4_ENCRYPTION_LEVEL_NONE;
 
   String? preferAudioTrack;

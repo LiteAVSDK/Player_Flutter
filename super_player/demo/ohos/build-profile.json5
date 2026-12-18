@@ -1,0 +1,47 @@
+{
+  "app": {
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.5(17)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "useNormalizedOHMUrl": true
+          }
+        },
+        "targetSdkVersion": "6.0.1(21)"
+      }
+    ],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/Users/kongdywang/.ohos/config/default_ohos_7EeyrLneCdOuXZOlHuCvzGUgiSYINkmWlBDIfPUTTmg=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001A045A4F95604E37EEBA129C5C443DE96F8F09563689D2127DACCE805F87BFFEB5E76D974642B9",
+          "profile": "/Users/kongdywang/.ohos/config/default_ohos_7EeyrLneCdOuXZOlHuCvzGUgiSYINkmWlBDIfPUTTmg=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Users/kongdywang/.ohos/config/default_ohos_7EeyrLneCdOuXZOlHuCvzGUgiSYINkmWlBDIfPUTTmg=.p12",
+          "storePassword": "0000001A5E67BC1E221BCF828493B2CEACAEF090E538BD17C82B8AEB4BC85DD6CDB7A252DB6BA7E607E8"
+        }
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

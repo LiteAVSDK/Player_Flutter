@@ -143,7 +143,7 @@ class _DemoTXLivePlayerState extends State<DemoTXLivePlayer> with WidgetsBinding
           child: Column(
             children: [
               Container(
-                height: 220,
+                height: 240,
                 color: Colors.black,
                 child: Center(
                   child: TXPlayerVideo(

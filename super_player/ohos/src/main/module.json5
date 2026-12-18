@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "super_player",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ],
+  }
+}

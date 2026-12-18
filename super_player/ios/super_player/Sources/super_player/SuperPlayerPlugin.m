@@ -273,6 +273,14 @@
     return [TXCommonUtil playerMsgWith:playerId];
 }
 
+- (nullable IntMsg *)createOhosRenderViewWithError:(FlutterError * _Nullable __autoreleasing * _Nonnull)error {
+    return [TXCommonUtil intMsgWith:@(-1)];
+}
+
+- (void)destroyOhosRenderViewTextureId:(IntMsg *)textureId error:(FlutterError * _Nullable __autoreleasing * _Nonnull)error {
+    // No-op on iOS.
+}
+
 - (nullable StringMsg *)getLiteAVSDKVersionWithError:(FlutterError * _Nullable __autoreleasing * _Nonnull)error {
     return [TXCommonUtil stringMsgWith:[TXLiveBase getSDKVersionStr]];
 }
