@@ -132,28 +132,28 @@ case "player":
         url: "https://github.com/Tencent-RTC/Player_SwiftPM.git",
         name: "Player_SwiftPM",
         product: "Player_SwiftPM",
-        defaultVersion: "13.6.21648",
-        revision: "9ee2f1a2772289b7e91f5f9ef7f4c999450d5fb4")
+        defaultVersion: "13.6.21659",
+        revision: "b251879a0060bac6b401e5e810c757de01afc35d")
 case "premium":
     liteav = LiteavPkg(
         url: "https://github.com/Tencent-RTC/Player_Premium_SwiftPM.git",
         name: "Player_Premium_SwiftPM",
         product: "Player_Premium_SwiftPM",
-        defaultVersion: "13.6.21648",
-        revision: "f8eecc15d6bfd4f3392af952900b7b77bbb081cd")
+        defaultVersion: "13.6.21659",
+        revision: "42f05b33cae2b87f4f36692837b38a526efaea29")
 case "professional_premium":
     liteav = LiteavPkg(
         url: "https://github.com/Tencent-RTC/Professional_Player_Premium_SwiftPM.git",
         name: "Professional_Player_Premium_SwiftPM",
         product: "Professional_Player_Premium_SwiftPM",
-        defaultVersion: "13.6.21648",
-        revision: "d77061aea6a7355af1fc92a7cbad5768c8e67c2f")
+        defaultVersion: "13.6.21659",
+        revision: "b3386cf9392cb1dc481ab2dd86efb64902bcd5e9")
 default: // professional
     liteav = LiteavPkg(
         url: "https://github.com/Tencent-RTC/Professional_SwiftPM.git",
         name: "Professional_SwiftPM",
         product: "Professional_SwiftPM",
-        defaultVersion: "13.6.21648",
+        defaultVersion: "13.6.21659",
         revision: nil)
 }
 
@@ -162,9 +162,9 @@ default: // professional
 //     由 SwiftPM 约束交集跟随 rtc_sdk 的精确版本。
 //   - 否则：LITEAV_SDK_VERSION 可覆盖，回落系列默认版本。
 let sdkVersionString = rtcIntegrated
-    ? "13.6.21648"
+    ? "13.6.21659"
     : (env["LITEAV_SDK_VERSION"] ?? liteav.defaultVersion)
-let sdkVersion = Version(sdkVersionString) ?? Version(13, 6, 21648)
+let sdkVersion = Version(sdkVersionString) ?? Version(13, 6, 21659)
 
 // professional 用 tag（from:，参与 trtc_flutter 约束交集）；
 // 其余系列用 revision 锁定 main 分支的具体 commit。

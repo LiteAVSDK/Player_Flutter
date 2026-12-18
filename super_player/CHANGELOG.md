@@ -1,5 +1,17 @@
 
 
+#### Version: 13.6.3 2026.12.18
+
+##### Features：
+
+- set Android TXLiteAVSDK to 13.6.0.20760
+- set iOS TXLiteAVSDK to 13.6.21659
+- set OHOS LiteAVSDK to 13.6.9323
+- support OHOS (HarmonyOS) platform
+- adapt iOS demo for iPhone Duo (iOS 27)
+- fix known issue
+
+
 #### Version: 13.6.2 2026.11.11
 
 ##### Features：

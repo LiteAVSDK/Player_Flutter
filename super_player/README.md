@@ -101,6 +101,15 @@ super_player:
 
   把播放器组件相关的代码，代码目录：`Flutter/superplayer_widget`，导入到您的项目中，进行定制化开发。
 
+## OHOS（鸿蒙）依赖说明
+
+- 插件依赖 ohpm 线上包 `@tencentcloud/liteavsdk_professional`（版本见 `ohos/oh-package.json5`），插件内不携带 LiteAVSDK 鸿蒙 HAR。
+- 若工程同时集成了其他依赖 LiteAVSDK 的 Flutter 插件（如 `tencent_rtc_sdk`）且版本不一致，可在宿主工程根目录统一版本（二选一）：
+  - 在根 `oh-package.json5` 中添加 `"overrides": { "@tencentcloud/liteavsdk_professional": "13.6.9323" }`
+  - 在工程根目录添加 `.ohpmrc`，写入 `resolve_conflict=true`（ohpm 1.5.0+，多版本冲突时自动取最高版本）
+- 插件不内置 `flutter.har`（`@ohos/flutter_ohos` 未上架 ohpm）：执行 `flutter build hap` / `flutter run` 时由当前 Flutter OHOS SDK 自动复制到宿主工程，并通过宿主 `oh-package.json5` 的 `overrides` 生效，与宿主 Flutter 版本保持一致。
+
+
 ## 文档链接
 
 - [播放器SDK官网](https://cloud.tencent.com/document/product/881)

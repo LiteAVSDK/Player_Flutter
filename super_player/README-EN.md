@@ -95,6 +95,15 @@ The Tencent Cloud Player SDK Flutter plugin encapsulates the capabilities of the
 
   Import the relevant code of the player component, located in the directory: `Flutter/superplayer_widget`, into your project for customization development.
 
+## OHOS (HarmonyOS) Dependencies
+
+- The plugin depends on the online ohpm package `@tencentcloud/liteavsdk_professional` (version declared in `ohos/oh-package.json5`); no LiteAVSDK HarmonyOS HAR is bundled.
+- If your project also integrates other Flutter plugins that depend on LiteAVSDK (e.g. `tencent_rtc_sdk`) with a different version, unify the version at the host project root (either one):
+  - Add `"overrides": { "@tencentcloud/liteavsdk_professional": "13.6.9323" }` to the root `oh-package.json5`
+  - Or add a `.ohpmrc` file at the project root with `resolve_conflict=true` (ohpm 1.5.0+; resolves version conflicts to the highest version)
+- `flutter.har` is not bundled (`@ohos/flutter_ohos` is not published on ohpm): `flutter build hap` / `flutter run` copies it from the current Flutter OHOS SDK into the host project and applies it via the host `oh-package.json5` `overrides`, so it always matches the host Flutter version.
+
+
 ## Documentation Links
 
 - [Player SDK Official Website](https://www.tencentcloud.com/document/product/266/7836)

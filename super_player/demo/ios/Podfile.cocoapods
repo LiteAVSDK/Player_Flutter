@@ -48,6 +48,8 @@ require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelpe
 flutter_ios_podfile_setup
 
 target 'Runner' do
+  # 13.6.21659 尚未发布到 CocoaPods trunk，使用腾讯云官方 podspec 源；其他子系列请对应替换 pod 名
+  pod 'TXLiteAVSDK_Professional', :podspec => 'https://liteav.sdk.qcloud.com/pod/liteavsdkspec/TXLiteAVSDK_Professional.podspec'
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 end
 

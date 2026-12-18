@@ -4,9 +4,9 @@ rootProject.ext {
     supportSdkVersion = "26.0.1"
     minSdkVersion = 19
     targetSdkVersion = 28
-    playerVersion = "13.6.2"
+    playerVersion = "13.6.3"
     compat = "androidx.appcompat:appcompat:1.0.0"
-    playerSDKVersion = "13.6.0.20747"
+    playerSDKVersion = "13.6.0.20760"
 
     /**
      Set the dependent LiteAV SDK type:
