@@ -2,5 +2,5 @@
 part of SuperPlayer;
 
 abstract class FPlayerPckInfo {
-  static const String PLAYER_VERSION = "13.6.3";
+  static const String PLAYER_VERSION = "13.6.4";
 }

@@ -1,6 +1,7 @@
 // Copyright (c) 2022 Tencent. All rights reserved.
 
 #import "FTXLivePlayer.h"
+#import "FTXSafeBinaryMessenger.h"
 #import "FTXTransformation.h"
 #import "FTXLiteAVSDKHeader.h"
 #import <Flutter/Flutter.h>
@@ -61,7 +62,7 @@ static const int uninitialized = -1;
         self.isMute = NO;
         self.renderMode = FULL_FILL_CONTAINER;
         SetUpTXFlutterLivePlayerApiWithSuffix([registrar messenger], self, [self.playerId stringValue]);
-        self.liveFlutterApi = [[TXLivePlayerFlutterAPI alloc] initWithBinaryMessenger:[registrar messenger] messageChannelSuffix:[self.playerId stringValue]];
+        self.liveFlutterApi = [[TXLivePlayerFlutterAPI alloc] initWithBinaryMessenger:[[FTXSafeBinaryMessenger alloc] initWithMessenger:[registrar messenger]] messageChannelSuffix:[self.playerId stringValue]];
         [self createPlayer:onlyAudio];
     }
     [self.livePlayer setProperty:@"setHeaders" value:@"" ];
@@ -418,6 +419,9 @@ static const int uninitialized = -1;
 }
 
 - (void)notifyPlayerEvent:(int)evtID withParams:(NSDictionary *)params {
+    if (self.isDestroyed) {
+        return;
+    }
     self.lastPlayEvent = evtID;
     [self.liveFlutterApi onPlayerEventEvent:[self getLiveParamsWithEvent:evtID withParams:params] completion:^(FlutterError * _Nullable error) {
         if (nil != error) {
@@ -785,6 +789,9 @@ static const int uninitialized = -1;
  * @param statistics 播放器统计数据 {@link V2TXLivePlayerStatistics}。
  */
 - (void)onStatisticsUpdate:(id<V2TXLivePlayer>)player statistics:(V2TXLivePlayerStatistics *)statistics {
+    if (self.isDestroyed) {
+        return;
+    }
     NSDictionary *param = [FTXV2LiveTools buildNetBundle:statistics];
     [self.liveFlutterApi onNetEventEvent:param completion:^(FlutterError * _Nullable error) {
         if (nil != error) {
@@ -801,6 +808,9 @@ static const int uninitialized = -1;
  * @param image  已截取的视频画面。
  */
 - (void)onSnapshotComplete:(id<V2TXLivePlayer>)player image:(nullable TXImage *)image {
+    if (self.isDestroyed) {
+        return;
+    }
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
            NSData *imageData = nil;
            if (image) {
@@ -808,6 +818,9 @@ static const int uninitialized = -1;
            }
            
            dispatch_async(dispatch_get_main_queue(), ^{
+               if (self.isDestroyed) {
+                   return;
+               }
                FlutterStandardTypedData *imageByteData = nil;
                if (imageData) {
                    imageByteData = [FlutterStandardTypedData typedDataWithBytes:imageData];
@@ -914,6 +927,9 @@ static const int uninitialized = -1;
  * @param storagePath 录制的文件地址。
  */
 - (void)onLocalRecordBegin:(id<V2TXLivePlayer>)player errCode:(NSInteger)errCode storagePath:(NSString *)storagePath {
+    if (self.isDestroyed) {
+        return;
+    }
     [self.liveFlutterApi onLocalRecordBeginCode:errCode storagePath:storagePath completion:^(FlutterError * _Nullable error) {
         if (nil != error) {
             FTXLOGE(@"callback message error:%@", error);
@@ -931,6 +947,9 @@ static const int uninitialized = -1;
  * @param storagePath  录制的文件地址。
  */
 - (void)onLocalRecording:(id<V2TXLivePlayer>)player durationMs:(NSInteger)durationMs storagePath:(NSString *)storagePath {
+    if (self.isDestroyed) {
+        return;
+    }
     [self.liveFlutterApi onLocalRecordingDurationMs:durationMs storagePath:storagePath completion:^(FlutterError * _Nullable error) {
         if (nil != error) {
             FTXLOGE(@"callback message error:%@", error);
@@ -951,6 +970,9 @@ static const int uninitialized = -1;
  * @param storagePath 录制的文件地址。
  */
 - (void)onLocalRecordComplete:(id<V2TXLivePlayer>)player errCode:(NSInteger)errCode storagePath:(NSString *)storagePath {
+    if (self.isDestroyed) {
+        return;
+    }
     [self.liveFlutterApi onLocalRecordCompleteCode:errCode storagePath:storagePath completion:^(FlutterError * _Nullable error) {
         if (nil != error) {
             FTXLOGE(@"callback message error:%@", error);

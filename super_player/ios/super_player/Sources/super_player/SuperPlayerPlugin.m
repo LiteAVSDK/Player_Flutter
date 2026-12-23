@@ -13,6 +13,7 @@
 #import "FTXRenderViewFactory.h"
 #import "FTXPiPKit/FTXPipConstants.h"
 #import "VodGlobalResource.h"
+#import "FTXSafeBinaryMessenger.h"
 
 @interface SuperPlayerPlugin ()<FTXVodPlayerDelegate,TXFlutterSuperPlayerPluginAPI,TXFlutterNativeAPI, FlutterPlugin>
 
@@ -23,6 +24,7 @@
 @property (nonatomic, strong) TXPluginFlutterAPI* pluginFlutterApi;
 @property (nonatomic, strong) TXPipFlutterAPI* pipFlutterApi;
 @property (nonatomic, strong) FTXRenderViewFactory* renderViewFactory;
+@property (nonatomic, strong) FTXSafeBinaryMessenger* safeMessenger;
 @property (nonatomic, assign) BOOL isRegistered;
 
 @end
@@ -30,6 +32,21 @@
 @implementation SuperPlayerPlugin {
     float orginBrightness;
     int mCurrentOrientation;
+    BOOL mBrightnessObserverRegistered;
+}
+
+// Engine context may be destroyed (e.g. host keeps the FlutterEngine alive and calls
+// destroyContext) while the plugin is still attached, in which case FlutterEngine raises
+// NSInternalInconsistencyException on sendOnChannel. Guard every native-initiated event.
+- (void)safeSendNativeEvent:(void (^)(void))send {
+    if (!self.isRegistered || !send) {
+        return;
+    }
+    @try {
+        send();
+    } @catch (NSException *exception) {
+        FTXLOGE(@"send flutter event exception: %@, reason: %@", exception.name, exception.reason);
+    }
 }
 
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
@@ -46,9 +63,7 @@
 - (void)detachFromEngineForRegistrar:(NSObject<FlutterPluginRegistrar> *)registrar {
     FTXLOGV(@"called detachFromEngineForRegistrar");
     if (self.isRegistered) {
-        self.isRegistered = NO;
         [self destroy];
-        [[NSNotificationCenter defaultCenter] removeObserver:self];
     }
 }
 
@@ -58,14 +73,16 @@
         [registrar publish:self];
         _registrar = registrar;
         _players = @{}.mutableCopy;
-        self.pluginFlutterApi = [[TXPluginFlutterAPI alloc] initWithBinaryMessenger:[registrar messenger]];
-        self.pipFlutterApi = [[TXPipFlutterAPI alloc] initWithBinaryMessenger:[registrar messenger]];
+        self.safeMessenger = [[FTXSafeBinaryMessenger alloc] initWithMessenger:[registrar messenger]];
+        self.pluginFlutterApi = [[TXPluginFlutterAPI alloc] initWithBinaryMessenger:self.safeMessenger];
+        self.pipFlutterApi = [[TXPipFlutterAPI alloc] initWithBinaryMessenger:self.safeMessenger];
         // light componet init
         orginBrightness = [UIScreen mainScreen].brightness;
         
         // brightness event
         NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
         [center addObserver:self selector:@selector(brightnessDidChange:) name:UIScreenBrightnessDidChangeNotification object:[UIScreen mainScreen]];
+        mBrightnessObserverRegistered = YES;
         
         [self.audioManager registerVolumeChangeListener:self];
         _fTXDownloadManager = [[FTXDownloadManager alloc] initWithRegistrar:registrar];
@@ -85,15 +102,20 @@
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context
 {
-    [self.pluginFlutterApi onNativeEventEvent:[TXCommonUtil getParamsWithEvent:EVENT_VOLUME_CHANGED withParams:@{}] completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pluginFlutterApi onNativeEventEvent:[TXCommonUtil getParamsWithEvent:EVENT_VOLUME_CHANGED withParams:@{}] completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
 -(void) destroy
 {
+    self.isRegistered = NO;
+    mBrightnessObserverRegistered = NO;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
     if (_audioManager) {
         [_audioManager destroy:self];
         _audioManager = nil;
@@ -170,10 +192,12 @@
  */
 - (void)brightnessDidChange:(NSNotification *)notification
 {
-    [self.pluginFlutterApi onNativeEventEvent:[TXCommonUtil getParamsWithEvent:EVENT_BRIGHTNESS_CHANGED withParams:@{}] completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pluginFlutterApi onNativeEventEvent:[TXCommonUtil getParamsWithEvent:EVENT_BRIGHTNESS_CHANGED withParams:@{}] completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
@@ -187,50 +211,62 @@
 #pragma mark - FTXVodPlayerDelegate
 
 - (void)onPlayerPipRequestStart {
-    [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_REQUEST_START)} completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_REQUEST_START)} completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
 - (void)onPlayerPipStateDidStart {
-    [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_ALREADY_ENTER)} completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_ALREADY_ENTER)} completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
 - (void)onPlayerPipStateWillStop {
-    [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_WILL_EXIT)} completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_WILL_EXIT)} completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
 - (void)onPlayerPipStateDidStop {
-    [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_ALREADY_EXIT)} completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_ALREADY_EXIT)} completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
 - (void)onPlayerPipStateError:(NSInteger)errorId {
-    [self.pipFlutterApi onPipEventEvent:@{@"event" : @(errorId)} completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pipFlutterApi onPipEventEvent:@{@"event" : @(errorId)} completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
 - (void)onPlayerPipStateRestoreUI:(double)playTime {
-    [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_RESTORE_UI), EVENT_PIP_PLAY_TIME : @(playTime)} completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pipFlutterApi onPipEventEvent:@{@"event" : @(EVENT_PIP_MODE_RESTORE_UI), EVENT_PIP_PLAY_TIME : @(playTime)} completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
@@ -241,12 +277,14 @@
 - (void)dispatchOrientationChanged:(int)orientation {
     if (orientation == mCurrentOrientation) return;
     mCurrentOrientation = orientation;
-    [self.pluginFlutterApi onNativeEventEvent:@{
-        @"event" : @(EVENT_ORIENTATION_CHANGED),
-        EXTRA_NAME_ORIENTATION : @(orientation)} completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pluginFlutterApi onNativeEventEvent:@{
+            @"event" : @(EVENT_ORIENTATION_CHANGED),
+            EXTRA_NAME_ORIENTATION : @(orientation)} completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 
@@ -411,7 +449,20 @@
 }
 
 - (void)registerSysBrightnessIsRegister:(BoolMsg *)isRegister error:(FlutterError * _Nullable __autoreleasing *)error {
-    // only for android
+    if (isRegister.value.boolValue) {
+        if (!mBrightnessObserverRegistered) {
+            mBrightnessObserverRegistered = YES;
+            [[NSNotificationCenter defaultCenter] addObserver:self
+                                                     selector:@selector(brightnessDidChange:)
+                                                         name:UIScreenBrightnessDidChangeNotification
+                                                       object:[UIScreen mainScreen]];
+        }
+    } else {
+        mBrightnessObserverRegistered = NO;
+        [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                        name:UIScreenBrightnessDidChangeNotification
+                                                      object:nil];
+    }
 }
 
 - (void)setDrmProvisionEnvEnv:(NSInteger)env error:(FlutterError * _Nullable __autoreleasing *)error {
@@ -434,10 +485,12 @@
         @(EVENT_RESULT) : @(result),
         @(EVENT_REASON) : reason ?: @"",
     };
-    [self.pluginFlutterApi onSDKListenerEvent:[TXCommonUtil getParamsWithEvent:EVENT_ON_LICENCE_LOADED withParams:param] completion:^(FlutterError * _Nullable error) {
-        if (nil != error) {
-            FTXLOGE(@"callback message error:%@", error);
-        }
+    [self safeSendNativeEvent:^{
+        [self.pluginFlutterApi onSDKListenerEvent:[TXCommonUtil getParamsWithEvent:EVENT_ON_LICENCE_LOADED withParams:param] completion:^(FlutterError * _Nullable error) {
+            if (nil != error) {
+                FTXLOGE(@"callback message error:%@", error);
+            }
+        }];
     }];
 }
 

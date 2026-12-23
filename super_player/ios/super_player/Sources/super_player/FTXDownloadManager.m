@@ -3,6 +3,7 @@
 #import "SuperPlayerPlugin.h"
 #import "FTXEvent.h"
 #import "FTXDownloadManager.h"
+#import "FTXSafeBinaryMessenger.h"
 #import "FTXEvent.h"
 #import "TXCommonUtil.h"
 #import "FtxMessages.h"
@@ -29,6 +30,7 @@
 @property (nonatomic, strong) dispatch_queue_t mPreloadQueue;
 @property (atomic, strong) NSMutableArray *delegateArray;
 @property (atomic, assign) BOOL isInitDownloadListener;
+@property (atomic, assign) BOOL isDestroyed;
 @property (nonatomic, strong) TXDownloadFlutterAPI* downloadFlutterApi;
 
 @end
@@ -42,7 +44,7 @@
             self.mPreloadQueue = dispatch_queue_create([@"cloud.tencent.com.preload" UTF8String], NULL);
             self.delegateArray = [[NSMutableArray alloc] init];
             self.isInitDownloadListener = NO;
-            self.downloadFlutterApi = [[TXDownloadFlutterAPI alloc] initWithBinaryMessenger:[registrar messenger]];
+            self.downloadFlutterApi = [[TXDownloadFlutterAPI alloc] initWithBinaryMessenger:[[FTXSafeBinaryMessenger alloc] initWithMessenger:[registrar messenger]]];
             FTXLOGI(@"[FTXDownloadManager] encryptedMp4Level not implemented on iOS: sandbox protected");
         }
     return self;
@@ -57,6 +59,7 @@
 
 - (void)destroy
 {
+    self.isDestroyed = YES;
     [[TXVodDownloadManager shareInstance] setDelegate:nil];
 }
 
@@ -93,7 +96,13 @@
 }
 
 - (void)onPreloadCallback:(NSDictionary<NSString *, id> *)arg_event {
+    if (self.isDestroyed) {
+        return;
+    }
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.isDestroyed) {
+            return;
+        }
         [self.downloadFlutterApi onPreDownloadEventEvent:arg_event completion:^(FlutterError * _Nullable error) {
             if (nil != error) {
                 FTXLOGE(@"callback message error:%@", error);
@@ -261,6 +270,9 @@
 }
 
 - (void)onDownloadCallback:(NSDictionary<NSString *, id> *)arg_event {
+    if (self.isDestroyed) {
+        return;
+    }
     [self.downloadFlutterApi onDownloadEventEvent:arg_event completion:^(FlutterError * _Nullable error) {
         if (nil != error) {
             FTXLOGE(@"callback message error:%@", error);

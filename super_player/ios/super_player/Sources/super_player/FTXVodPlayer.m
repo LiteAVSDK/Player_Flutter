@@ -1,6 +1,7 @@
 // Copyright (c) 2022 Tencent. All rights reserved.
 
 #import "FTXVodPlayer.h"
+#import "FTXSafeBinaryMessenger.h"
 #import "FTXTransformation.h"
 #import "FTXLiteAVSDKHeader.h"
 #import <stdatomic.h>
@@ -67,7 +68,7 @@ static const int uninitialized = -1;
         self.renderMode = FULL_FILL_CONTAINER;
         self.cacheStartTime = 0;
         SetUpTXFlutterVodPlayerApiWithSuffix([registrar messenger], self, [self.playerId stringValue]);
-        self.vodFlutterApi = [[TXVodPlayerFlutterAPI alloc] initWithBinaryMessenger:[registrar messenger] messageChannelSuffix:[self.playerId stringValue]];
+        self.vodFlutterApi = [[TXVodPlayerFlutterAPI alloc] initWithBinaryMessenger:[[FTXSafeBinaryMessenger alloc] initWithMessenger:[registrar messenger]] messageChannelSuffix:[self.playerId stringValue]];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(onApplicationTerminateClick) name:UIApplicationWillTerminateNotification object:nil];
         [self createPlayer:onlyAudio];
     }
@@ -439,6 +440,9 @@ static const int uninitialized = -1;
 
 - (void)onPlayEvent:(TXVodPlayer *)player event:(int)evtID withParam:(NSDictionary*)param
 {
+    if (self.isDestroyed) {
+        return;
+    }
     // Hand over the first frame event timing to Flutter for shared texture processing.
     if (evtID == PLAY_EVT_RCV_FIRST_I_FRAME) {
         currentPlayTime = 0;
@@ -494,6 +498,9 @@ static const int uninitialized = -1;
  */
 - (void)onNetStatus:(TXVodPlayer *)player withParam:(NSDictionary*)param
 {
+    if (self.isDestroyed) {
+        return;
+    }
     [self.vodFlutterApi onNetEventEvent:param completion:^(FlutterError * _Nullable error) {
         if (nil != error) {
             FTXLOGE(@"callback message error:%@", error);
@@ -522,6 +529,9 @@ static const int uninitialized = -1;
  */
 - (void)onPlayer:(TXVodPlayer *)player subtitleData:(TXVodSubtitleData *)subtitleData
 {
+    if (self.isDestroyed) {
+        return;
+    }
     NSMutableDictionary *mutableDic = [[NSMutableDictionary alloc] init];
     mutableDic[EXTRA_SUBTITLE_DATA] = subtitleData.subtitleData;
     mutableDic[EXTRA_SUBTITLE_START_POSITION_MS] = @(subtitleData.startPositionMs);
